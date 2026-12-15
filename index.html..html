@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Карта вашего тела — Интерактивный гид по заботе о себе</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Подключение шрифтов Cormorant Garamond и Manrope -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            spa: {
+              bg: '#140809',
+              surface: '#1e0d0f',
+              card: '#280707',
+              burgundy: '#5c141c',
+              burgundyLight: '#851e2b',
+              gold: '#dbb98c',
+              goldSoft: '#f2e8dc',
+              muted: '#b5a2a2',
+              border: 'rgba(219, 185, 140, 0.2)'
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Manrope"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Базовая настройка атмосферного фона и скролла */
+    body {
+      background-color: #140809;
+      color: #f2e8dc;
+      font-family: 'Manrope', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Мягкое свечение на фоне (эффект приглушённого света свечей в глубоком винном оттенке) */
+    .ambient-glow {
+      background: radial-gradient(circle at 22% 18%, rgba(88, 16, 22, 0.45) 0%, rgba(20, 8, 9, 0) 58%),
+                  radial-gradient(circle at 82% 76%, rgba(219, 185, 140, 0.08) 0%, rgba(20, 8, 9, 0) 52%);
+    }
+
+    /* Гарантируем кликабельность всех кнопок, ссылок и интерактивных элементов */
+    a[href],
+    button,
+    [role="button"],
+    .interactive-btn {
+      position: relative;
+      z-index: 20;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* Декоративные элементы SVG не должны перехватывать клики */
+    #silhouette-base,
+    #guide-lines-back,
+    #guide-lines-front,
+    .zone-dot,
+    .zone-ring {
+      pointer-events: none;
+    }
+
+    /* Группы интерактивных зон силуэта */
+    #zones-back > g,
+    #zones-front > g {
+      cursor: pointer;
+      pointer-events: all;
+    }
+
+    /* Интерактивные зоны на SVG-силуэте */
+    .body-zone {
+      fill: rgba(219, 185, 140, 0.08);
+      stroke: rgba(219, 185, 140, 0.36);
+      stroke-width: 1.3;
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .body-zone:hover {
+      fill: rgba(133, 30, 43, 0.48);
+      stroke: #dbb98c;
+      stroke-width: 2;
+      filter: drop-shadow(0 0 10px rgba(219, 185, 140, 0.45));
+    }
+
+    .body-zone.active {
+      fill: rgba(133, 30, 43, 0.74);
+      stroke: #f2e8dc;
+      stroke-width: 2.2;
+      filter: drop-shadow(0 0 14px rgba(219, 185, 140, 0.7));
+      animation: pulseZone 2.6s infinite ease-in-out;
+    }
+
+    /* Пульсирующие точки-маркеры центров зон */
+    .zone-dot {
+      fill: #dbb98c;
+      pointer-events: none;
+      transition: transform 0.3s ease, fill 0.3s ease;
+    }
+
+    .zone-ring {
+      fill: none;
+      stroke: #dbb98c;
+      stroke-width: 1.2;
+      opacity: 0.6;
+      pointer-events: none;
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: rippleRing 2.8s infinite ease-out;
+    }
+
+    .zone-ring.active-ring {
+      stroke: #f2e8dc;
+      stroke-width: 1.8;
+      opacity: 0.95;
+    }
+
+    @keyframes pulseZone {
+      0%, 100% {
+        fill: rgba(133, 30, 43, 0.68);
+      }
+      50% {
+        fill: rgba(168, 38, 54, 0.88);
+      }
+    }
+
+    @keyframes rippleRing {
+      0% {
+        transform: scale(0.8);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(2.1);
+        opacity: 0;
+      }
+    }
+
+    /* Плавное появление карточек */
+    .fade-slide-in {
+      animation: fadeSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Стеклянная карточка */
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(40, 7, 7, 0.86) 0%, rgba(24, 9, 11, 0.95) 100%);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(219, 185, 140, 0.18);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.72);
+    }
+  </style>
+</head>
+<body class="min-h-screen ambient-glow selection:bg-spa-burgundy selection:text-spa-goldSoft flex flex-col">
+
+  <!-- Переиспользуемый шаблон векторного логотипа LAVROVA massage -->
+  <template id="lavrova-logo-template">
+    <svg viewBox="0 0 320 96" class="w-full h-full select-none" role="img" aria-label="LAVROVA massage">
+      <!-- Слово LAVROVA с художественной дугой между A и V -->
+      <text x="160" y="54"
+            text-anchor="middle"
+            fill="#f2e8dc"
+            font-family="'Cormorant Garamond', Georgia, serif"
+            font-size="45"
+            font-weight="500"
+            letter-spacing="2.5">
+        LAVROVA
+      </text>
+      <!-- Изящная изогнутая дуга над стыком A и V -->
+      <path d="M 118 32 C 122 10, 144 10, 147 31"
+            fill="none"
+            stroke="#f2e8dc"
+            stroke-width="1.65"
+            stroke-linecap="round" />
+      <!-- Горизонтальная линия с вертикальными засечками на концах -->
+      <path d="M 22 65 L 298 65 M 22 57 L 22 65 M 298 57 L 298 65"
+            fill="none"
+            stroke="#f2e8dc"
+            stroke-width="1.45"
+            stroke-linecap="square" />
+      <!-- Подпись massage под правым краем линии -->
+      <text x="296" y="85"
+            text-anchor="end"
+            fill="#f2e8dc"
+            font-family="'Cormorant Garamond', Georgia, serif"
+            font-size="21"
+            font-weight="400"
+            letter-spacing="0.8">
+        massage
+      </text>
+    </svg>
+  </template>
+
+  <!-- Верхняя навигационная панель -->
+  <header class="w-full border-b border-spa-border/80 bg-spa-bg/90 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Фирменный логотип студии в шапке -->
+      <a href="#top" onclick="resetSelection(); return false;" class="interactive-btn lavrova-logo-box rounded-xl px-3 py-1.5 h-12 sm:h-14 w-36 sm:w-44 flex items-center justify-center shrink-0 hover:border-spa-gold/50 transition" title="LAVROVA massage — Карта тела">
+        <span class="js-logo-mount w-full h-full flex items-center justify-center pointer-events-none"></span>
+      </a>
+
+      <!-- Кнопки действий в шапке -->
+      <div class="flex items-center gap-2 sm:gap-3 relative z-30">
+        <a href="https://t.me/lavrovamassage" target="_blank" rel="noopener noreferrer"
+           onclick="return openExternalLink(event, 'https://t.me/lavrovamassage', 'Telegram-канал @lavrovamassage')"
+           class="interactive-btn px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium border border-spa-gold/30 text-spa-gold hover:bg-spa-gold/10 active:scale-[0.98] transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
+          <span class="hidden sm:inline pointer-events-none">Telegram-канал</span>
+          <span class="sm:hidden pointer-events-none">Telegram</span>
+        </a>
+        <a href="https://dikidi.ru/1915543" target="_blank" rel="noopener noreferrer"
+           onclick="return openExternalLink(event, 'https://dikidi.ru/1915543', 'Онлайн-запись Dikidi')"
+           class="interactive-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-gradient-to-r from-spa-burgundy to-spa-burgundyLight text-spa-goldSoft border border-spa-gold/30 hover:brightness-110 active:scale-[0.98] transition shadow-lg shadow-spa-burgundy/30">
+          Записаться онлайн
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    
+    <!-- Заголовок и вводный текст -->
+    <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-spa-surface border border-spa-border text-spa-gold text-xs tracking-wider uppercase mb-3">
+        <span class="w-1.5 h-1.5 rounded-full bg-spa-gold animate-pulse"></span>
+        Интерактивный чек-ап за 30 секунд
+      </div>
+      <h1 class="font-serif text-3xl sm:text-5xl font-semibold text-spa-goldSoft leading-tight">
+        Где сейчас живёт <span class="italic text-spa-gold font-normal">ваше напряжение?</span>
+      </h1>
+      <p class="text-spa-muted text-sm sm:text-base mt-3 leading-relaxed">
+        Нажмите на зону на силуэте, где чувствуется усталость или зажим. Мы подскажем, почему так бывает, дадим минутную практику для облегчения и подберём идеальный сеанс.
+      </p>
+    </div>
+
+    <!-- Двухколоночная рабочая область: Слева силуэт, Справа карточка диагностики -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      
+      <!-- ЛЕВАЯ КОЛОНКА: Интерактивная карта тела -->
+      <section class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col items-center relative overflow-hidden">
+        
+        <!-- Переключатель ракурса: Вид спереди / Вид сзади -->
+        <div class="w-full flex items-center justify-between gap-2 mb-4 z-10">
+          <div class="inline-flex p-1 rounded-full bg-spa-bg/90 border border-spa-border w-full">
+            <button id="btn-view-back" onclick="switchView('back')"
+                    class="flex-1 py-2 px-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-spa-burgundy text-spa-goldSoft shadow">
+              Вид сзади
+            </button>
+            <button id="btn-view-front" onclick="switchView('front')"
+                    class="flex-1 py-2 px-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 text-spa-muted hover:text-spa-goldSoft">
+              Вид спереди
+            </button>
+          </div>
+        </div>
+
+        <!-- Подсказка над силуэтом -->
+        <p class="text-xs text-spa-muted/90 mb-2 text-center">
+          Коснитесь подсвеченной области или выберите из списка ниже
+        </p>
+
+        <!-- Контейнер SVG-силуэта -->
+        <div class="relative w-full max-w-[290px] sm:max-w-[310px] aspect-[300/520] my-1 flex items-center justify-center select-none">
+          <!-- Декоративный ореол за фигурой -->
+          <div class="absolute inset-8 rounded-full bg-spa-burgundy/15 blur-2xl pointer-events-none"></div>
+          
+          <svg id="body-svg" viewBox="0 0 300 520" class="w-full h-full overflow-visible drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]">
+            <defs>
+              <linearGradient id="bodyBaseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2b2124" />
+                <stop offset="50%" stop-color="#22191c" />
+                <stop offset="100%" stop-color="#191315" />
+              </linearGradient>
+              <linearGradient id="bodyStrokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="rgba(219, 185, 140, 0.55)" />
+                <stop offset="50%" stop-color="rgba(219, 185, 140, 0.25)" />
+                <stop offset="100%" stop-color="rgba(219, 185, 140, 0.4)" />
+              </linearGradient>
+            </defs>
+
+            <!-- БАЗОВЫЙ ЭЛЕГАНТНЫЙ СИЛУЭТ ЧЕЛОВЕКА -->
+            <g id="silhouette-base">
+              <!-- Голова и шея -->
+              <path d="M150 24 C169 24, 181 38, 181 58 C181 76, 170 90, 161 95 L162 114 C178 120, 206 127, 218 142 C231 158, 236 205, 241 258 C243 274, 235 282, 228 280 C222 278, 218 263, 214 235 L203 175 L196 225 C195 242, 202 264, 204 285 C206 306, 198 355, 191 412 L187 478 C187 489, 195 495, 194 501 C193 506, 176 506, 173 498 L167 415 L155 316 L145 316 L133 415 L127 498 C124 506, 107 506, 106 501 C105 495, 113 489, 113 478 L109 412 C102 355, 94 306, 96 285 C98 264, 105 242, 104 225 L97 175 L86 235 C82 263, 78 278, 72 280 C65 282, 57 274, 59 258 C64 205, 69 158, 82 142 C94 127, 122 120, 138 114 L139 95 C130 90, 119 76, 119 58 C119 38, 131 24, 150 24 Z"
+                    fill="url(#bodyBaseGrad)" stroke="url(#bodyStrokeGrad)" stroke-width="1.6" stroke-linejoin="round" />
+
+              <!-- Тонкие анатомические направляющие линии для эстетики -->
+              <path id="guide-lines-back" d="M150 112 L150 282 M122 148 Q150 162 178 148 M112 278 Q150 292 188 278"
+                    fill="none" stroke="rgba(219, 185, 140, 0.14)" stroke-width="1" stroke-dasharray="3 3" />
+              <path id="guide-lines-front" class="hidden" d="M120 132 Q150 144 180 132 M150 142 L150 250 M116 218 Q150 228 184 218"
+                    fill="none" stroke="rgba(219, 185, 140, 0.14)" stroke-width="1" stroke-dasharray="3 3" />
+            </g>
+
+            <!-- СЛОЙ ЗОН: ВИД СЗАДИ (по умолчанию активен) -->
+            <g id="zones-back">
+              <!-- 1. Затылок и шея сзади -->
+              <g onclick="selectZone('neck_back')" role="button" tabindex="0" aria-label="Затылок и шея">
+                <path id="zone-neck_back" class="body-zone"
+                      d="M132 76 C132 70, 168 70, 168 76 L165 113 C155 117, 145 117, 135 113 Z" />
+                <circle class="zone-ring" cx="150" cy="95" r="7" />
+                <circle class="zone-dot" cx="150" cy="95" r="3.2" />
+              </g>
+
+              <!-- 2. Трапеции и плечи -->
+              <g onclick="selectZone('shoulders_back')" role="button" tabindex="0" aria-label="Трапеции и плечи">
+                <path id="zone-shoulders_back" class="body-zone"
+                      d="M134 114 C118 119, 92 127, 81 143 C76 151, 74 162, 74 171 L98 172 L106 146 L134 136 L166 136 L194 146 L202 172 L226 171 C226 162, 224 151, 219 143 C208 127, 182 119, 166 114 Z" />
+                <circle class="zone-ring" cx="104" cy="139" r="7" />
+                <circle class="zone-dot" cx="104" cy="139" r="3.2" />
+                <circle class="zone-ring" cx="196" cy="139" r="7" />
+                <circle class="zone-dot" cx="196" cy="139" r="3.2" />
+              </g>
+
+              <!-- 3. Межлопаточная зона и грудной отдел спины -->
+              <g onclick="selectZone('upper_back')" role="button" tabindex="0" aria-label="Межлопаточная зона">
+                <path id="zone-upper_back" class="body-zone"
+                      d="M112 145 L188 145 L193 214 C166 220, 134 220, 107 214 Z" />
+                <circle class="zone-ring" cx="150" cy="180" r="8" />
+                <circle class="zone-dot" cx="150" cy="180" r="3.5" />
+              </g>
+
+              <!-- 4. Поясница и крестец -->
+              <g onclick="selectZone('lower_back')" role="button" tabindex="0" aria-label="Поясница">
+                <path id="zone-lower_back" class="body-zone"
+                      d="M108 218 C134 224, 166 224, 192 218 L199 272 C168 280, 132 280, 101 272 Z" />
+                <circle class="zone-ring" cx="150" cy="248" r="8" />
+                <circle class="zone-dot" cx="150" cy="248" r="3.5" />
+              </g>
+
+              <!-- 5. Ягодицы, задняя поверхность ног и стопы -->
+              <g onclick="selectZone('legs_back')" role="button" tabindex="0" aria-label="Ягодицы, ноги и стопы">
+                <path id="zone-legs_back" class="body-zone"
+                      d="M100 277 C132 285, 168 285, 200 277 C204 312, 196 365, 189 422 L185 486 L172 486 L165 395 L153 316 L147 316 L135 395 L128 486 L115 486 L111 422 C104 365, 96 312, 100 277 Z" />
+                <circle class="zone-ring" cx="126" cy="365" r="7" />
+                <circle class="zone-dot" cx="126" cy="365" r="3.2" />
+                <circle class="zone-ring" cx="174" cy="365" r="7" />
+                <circle class="zone-dot" cx="174" cy="365" r="3.2" />
+              </g>
+            </g>
+
+            <!-- СЛОЙ ЗОН: ВИД СПЕРЕДИ -->
+            <g id="zones-front" class="hidden">
+              <!-- 1. Лицо, виски и челюсть -->
+              <g onclick="selectZone('face_jaw')" role="button" tabindex="0" aria-label="Лицо и челюсть">
+                <path id="zone-face_jaw" class="body-zone"
+                      d="M150 27 C167 27, 178 40, 178 58 C178 75, 167 89, 150 92 C133 89, 122 75, 122 58 C122 40, 133 27, 150 27 Z" />
+                <circle class="zone-ring" cx="150" cy="60" r="7" />
+                <circle class="zone-dot" cx="150" cy="60" r="3.2" />
+              </g>
+
+              <!-- 2. Шея спереди и ключицы -->
+              <g onclick="selectZone('neck_front')" role="button" tabindex="0" aria-label="Шея спереди и ключицы">
+                <path id="zone-neck_front" class="body-zone"
+                      d="M137 92 C145 95, 155 95, 163 92 L166 115 L192 127 L186 141 L114 141 L108 127 L134 115 Z" />
+                <circle class="zone-ring" cx="150" cy="118" r="7" />
+                <circle class="zone-dot" cx="150" cy="118" r="3.2" />
+              </g>
+
+              <!-- 3. Грудной отдел и передние плечи -->
+              <g onclick="selectZone('chest_front')" role="button" tabindex="0" aria-label="Грудной отдел и плечи">
+                <path id="zone-chest_front" class="body-zone"
+                      d="M106 143 L194 143 L191 198 C164 205, 136 205, 109 198 Z" />
+                <circle class="zone-ring" cx="150" cy="172" r="8" />
+                <circle class="zone-dot" cx="150" cy="172" r="3.5" />
+              </g>
+
+              <!-- 4. Живот и диафрагма -->
+              <g onclick="selectZone('abdomen_front')" role="button" tabindex="0" aria-label="Живот и диафрагма">
+                <path id="zone-abdomen_front" class="body-zone"
+                      d="M110 202 C136 209, 164 209, 190 202 L198 268 C166 276, 134 276, 102 268 Z" />
+                <circle class="zone-ring" cx="150" cy="236" r="8" />
+                <circle class="zone-dot" cx="150" cy="236" r="3.5" />
+              </g>
+
+              <!-- 5. Ноги спереди и бёдра -->
+              <g onclick="selectZone('legs_front')" role="button" tabindex="0" aria-label="Ноги спереди и бёдра">
+                <path id="zone-legs_front" class="body-zone"
+                      d="M101 273 C134 281, 166 281, 199 273 C202 314, 194 370, 188 430 L184 486 L172 486 L165 395 L153 316 L147 316 L135 395 L128 486 L116 486 L112 430 C106 370, 98 314, 101 273 Z" />
+                <circle class="zone-ring" cx="126" cy="365" r="7" />
+                <circle class="zone-dot" cx="126" cy="365" r="3.2" />
+                <circle class="zone-ring" cx="174" cy="365" r="7" />
+                <circle class="zone-dot" cx="174" cy="365" r="3.2" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Быстрые пилюли зон для текущего ракурса (удобно на телефоне) -->
+        <div class="w-full mt-3 pt-3 border-t border-spa-border/60">
+          <div class="text-[11px] uppercase tracking-wider text-spa-muted mb-2 text-center">
+            Или выберите зону списком:
+          </div>
+          <div id="quick-zone-pills" class="flex flex-wrap justify-center gap-1.5">
+            <!-- Заполняется через JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ПРАВАЯ КОЛОНКА: Интерактивный диалог и персональная рекомендация -->
+      <section class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-8 min-h-[470px] flex flex-col justify-between relative">
+        
+        <!-- Индикатор шагов -->
+        <div class="flex items-center justify-between border-b border-spa-border/70 pb-4 mb-5">
+          <div class="flex items-center gap-2 sm:gap-3 text-xs">
+            <span id="step-badge-1" class="px-2.5 py-1 rounded-full bg-spa-burgundy text-spa-goldSoft font-medium">1. Зона</span>
+            <span class="text-spa-muted/40">→</span>
+            <span id="step-badge-2" class="px-2.5 py-1 rounded-full bg-spa-surface text-spa-muted font-medium">2. Ощущения</span>
+            <span class="text-spa-muted/40">→</span>
+            <span id="step-badge-3" class="px-2.5 py-1 rounded-full bg-spa-surface text-spa-muted font-medium">3. Разбор</span>
+          </div>
+
+          <button id="btn-reset" onclick="resetSelection()" class="hidden text-xs text-spa-gold hover:text-spa-goldSoft underline underline-offset-4 transition">
+            Сбросить
+          </button>
+        </div>
+
+        <!-- ДИНАМИЧЕСКАЯ ОБЛАСТЬ КОНТЕНТА -->
+        <div id="diagnostic-content" class="flex-1 flex flex-col justify-center">
+          <!-- Состояние 0: Приветственный экран до выбора зоны -->
+          <div id="state-empty" class="text-center py-6 sm:py-10 fade-slide-in">
+            <div class="w-16 h-16 rounded-full bg-spa-burgundy/25 border border-spa-gold/30 flex items-center justify-center mx-auto mb-5 text-spa-gold">
+              <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+              </svg>
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl text-spa-goldSoft mb-3">
+              Прислушайтесь к своему телу
+            </h2>
+            <p class="text-spa-muted text-sm sm:text-base max-w-md mx-auto leading-relaxed mb-6">
+              Выберите любую подсвеченную точку на силуэте слева — например, <span class="text-spa-gold">трапеции</span>, <span class="text-spa-gold">поясницу</span> или <span class="text-spa-gold">лицо</span>, чтобы узнать, о чём сигнализирует дискомфорт.
+            </p>
+            <div class="inline-flex flex-wrap justify-center gap-2 text-xs text-spa-muted">
+              <button onclick="quickDemo('shoulders_back')" class="px-3.5 py-2 rounded-full bg-spa-surface border border-spa-border hover:border-spa-gold/50 text-spa-goldSoft transition">
+                Частый запрос: «Забитые плечи» →
+              </button>
+              <button onclick="quickDemo('lower_back')" class="px-3.5 py-2 rounded-full bg-spa-surface border border-spa-border hover:border-spa-gold/50 text-spa-goldSoft transition">
+                «Тянет поясницу» →
+              </button>
+            </div>
+          </div>
+
+          <!-- Состояние 1 и 2: Выбрана зона -> Выбор ощущения + Разбор -->
+          <div id="state-active" class="hidden space-y-6">
+            
+            <!-- Заголовок выбранной зоны -->
+            <div class="fade-slide-in">
+              <span class="text-xs uppercase tracking-widest text-spa-gold block mb-1">Выбранная зона</span>
+              <h2 id="selected-zone-title" class="font-serif text-2xl sm:text-4xl text-spa-goldSoft font-semibold">
+                Трапеции и плечи
+              </h2>
+              <p id="selected-zone-subtitle" class="text-xs sm:text-sm text-spa-muted mt-1">
+                Верхний плечевой пояс и надплечья
+              </p>
+            </div>
+
+            <!-- Шаг 2: Выбор ощущения -->
+            <div class="fade-slide-in">
+              <label class="block text-sm font-medium text-spa-goldSoft mb-3">
+                Что вы сейчас чувствуете в этой области?
+              </label>
+              <div id="sensations-grid" class="flex flex-wrap gap-2">
+                <!-- Кнопки ощущений рендерятся JS -->
+              </div>
+            </div>
+
+            <!-- Шаг 3: Карточка разбора (появляется после выбора ощущения) -->
+            <div id="result-card" class="hidden space-y-4 pt-2 fade-slide-in">
+              
+              <!-- Блок 1: Почему так бывает -->
+              <div class="p-4 rounded-2xl bg-spa-bg/75 border border-spa-border">
+                <div class="flex items-center gap-2 text-spa-gold text-xs uppercase tracking-wider font-semibold mb-1.5">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Почему так бывает
+                </div>
+                <p id="res-cause" class="text-sm text-spa-goldSoft/90 leading-relaxed"></p>
+              </div>
+
+              <!-- Блок 2: Минутная практика прямо сейчас -->
+              <div class="p-4 rounded-2xl bg-spa-burgundy/20 border border-spa-gold/25">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="flex items-center gap-2 text-spa-gold text-xs uppercase tracking-wider font-semibold">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Быстрая помощь на 1 минуту
+                  </span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-spa-gold/15 text-spa-gold">Сделайте сейчас</span>
+                </div>
+                <p id="res-practice" class="text-sm text-spa-goldSoft leading-relaxed"></p>
+              </div>
+
+              <!-- Блок 3: Рекомендованный формат массажа -->
+              <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-spa-card to-spa-burgundy/40 border border-spa-gold/40 shadow-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                  <div>
+                    <span class="text-[11px] uppercase tracking-widest text-spa-gold block">Рекомендация LAVROVA massage</span>
+                    <h3 id="res-massage-title" class="font-serif text-xl sm:text-2xl text-spa-goldSoft font-semibold">
+                      Глубокая проработка спины и шеи
+                    </h3>
+                  </div>
+                  <span id="res-duration" class="self-start sm:self-center px-3 py-1 rounded-full bg-spa-bg/85 border border-spa-border text-xs text-spa-gold whitespace-nowrap">
+                    45–60 мин
+                  </span>
+                </div>
+                <p id="res-massage-desc" class="text-xs sm:text-sm text-spa-muted leading-relaxed mb-4"></p>
+
+                <!-- Мини-карточка брендинга внутри результата (удобно для скриншота и шаринга) -->
+                <div class="mb-4 p-3 rounded-xl bg-spa-card/90 border border-spa-gold/20 flex items-center justify-between gap-3">
+                  <div class="lavrova-logo-box rounded-lg px-2.5 py-1 h-11 w-32 flex items-center justify-center shrink-0">
+                    <span class="js-logo-mount w-full h-full flex items-center justify-center"></span>
+                  </div>
+                  <p class="text-[11px] sm:text-xs text-spa-goldSoft/85 leading-snug">
+                    Индивидуальный подбор техники под состояние вашего тела в студии <span class="text-spa-gold font-medium">LAVROVA massage</span>.
+                  </p>
+                </div>
+
+                <!-- Кнопки целевого действия -->
+                <div class="flex flex-col sm:flex-row gap-2.5 relative z-20">
+                  <a href="https://dikidi.ru/1915543" target="_blank" rel="noopener noreferrer"
+                     onclick="return openExternalLink(event, 'https://dikidi.ru/1915543', 'Онлайн-запись Dikidi')"
+                     class="interactive-btn flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-spa-burgundy to-spa-burgundyLight hover:brightness-110 active:scale-[0.99] text-spa-goldSoft font-medium text-sm transition border border-spa-gold/40 shadow-md flex items-center justify-center gap-2">
+                    <span class="pointer-events-none">Записаться онлайн в Dikidi</span>
+                    <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </a>
+                  <a href="https://t.me/lavrovamassage" target="_blank" rel="noopener noreferrer"
+                     onclick="return openExternalLink(event, 'https://t.me/lavrovamassage', 'Telegram-канал @lavrovamassage')"
+                     class="interactive-btn py-3 px-4 rounded-xl bg-spa-bg/85 hover:bg-spa-bg active:scale-[0.99] text-spa-gold border border-spa-gold/30 text-sm font-medium transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                    </svg>
+                    <span class="pointer-events-none">Telegram-канал</span>
+                  </a>
+                  <button type="button" onclick="shareResult()" aria-label="Поделиться результатом"
+                          class="interactive-btn py-3 px-3.5 rounded-xl bg-spa-bg/80 hover:bg-spa-bg active:scale-[0.99] text-spa-goldSoft/80 hover:text-spa-gold border border-spa-border text-sm font-medium transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                    <span class="sm:hidden pointer-events-none">Поделиться</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний баннер-мостик в Telegram-канал и онлайн-запись -->
+        <div class="mt-6 pt-4 border-t border-spa-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs relative z-20">
+          <div class="text-spa-muted">
+            <span class="text-spa-gold font-medium">Больше практик и разборов:</span> каждую неделю публикуем мини-игры и секретные бонусы в канале.
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <a href="https://t.me/lavrovamassage" target="_blank" rel="noopener noreferrer"
+               onclick="return openExternalLink(event, 'https://t.me/lavrovamassage', 'Telegram-канал @lavrovamassage')"
+               class="interactive-btn text-spa-gold hover:text-spa-goldSoft font-medium flex items-center gap-1 underline underline-offset-4 py-1">
+              Перейти в Telegram-канал →
+            </a>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Подвал сайта с логотипом и прямыми ссылками -->
+  <footer class="w-full border-t border-spa-border/60 bg-spa-bg/75 py-6 px-4 sm:px-6 mt-auto relative z-20">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-spa-muted">
+      <div class="flex items-center gap-3.5">
+        <div class="lavrova-logo-box rounded-xl px-3 py-1.5 h-12 w-36 flex items-center justify-center shrink-0">
+          <span class="js-logo-mount w-full h-full flex items-center justify-center"></span>
+        </div>
+        <span>Интерактивная карта тела · Забота о вашем самочувствии</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <a href="https://t.me/lavrovamassage" target="_blank" rel="noopener noreferrer"
+           onclick="return openExternalLink(event, 'https://t.me/lavrovamassage', 'Telegram-канал @lavrovamassage')"
+           class="interactive-btn text-spa-gold hover:text-spa-goldSoft transition flex items-center gap-1.5 py-1">
+          <span>Telegram-канал @lavrovamassage</span>
+        </a>
+        <span class="text-spa-border">•</span>
+        <a href="https://dikidi.ru/1915543" target="_blank" rel="noopener noreferrer"
+           onclick="return openExternalLink(event, 'https://dikidi.ru/1915543', 'Онлайн-запись Dikidi')"
+           class="interactive-btn text-spa-goldSoft hover:text-spa-gold transition font-medium py-1">
+          Записаться на сеанс (Dikidi) →
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Всплывающее уведомление (Toast) с поддержкой резервной ссылки и кнопки копирования -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-md px-4 py-3.5 rounded-2xl bg-spa-card border border-spa-gold/50 text-spa-goldSoft text-xs sm:text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex flex-col gap-2.5">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-spa-gold shrink-0 mt-0.5"></span>
+        <span id="toast-text" class="leading-snug">Сообщение</span>
+      </div>
+      <button type="button" onclick="hideToast()" aria-label="Закрыть уведомление" class="text-spa-muted hover:text-spa-goldSoft text-xs px-1">✕</button>
+    </div>
+    <div id="toast-link-actions" class="hidden flex items-center justify-between gap-2 pt-2 border-t border-spa-border/60">
+      <a id="toast-direct-link" href="#" target="_blank" rel="noopener noreferrer"
+         class="text-xs text-spa-gold underline underline-offset-4 truncate max-w-[62%]">
+        https://...
+      </a>
+      <button type="button" id="toast-copy-btn"
+              class="px-3 py-1.5 rounded-full bg-spa-burgundy hover:brightness-110 text-spa-goldSoft border border-spa-gold/40 text-xs font-medium shrink-0 transition">
+        Скопировать ссылку
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * База знаний интерактивной карты тела:
+     * Содержит зоны для ракурсов 'back' (сзади) и 'front' (спереди),
+     * а также персонализированные рекомендации под каждое ощущение.
+     */
+    const BODY_DATA = {
+      // --- ВИД СЗАДИ ---
+      neck_back: {
+        view: 'back',
+        name: 'Затылок и шея',
+        subtitle: 'Подзатылочные мышцы и шейный отдел позвоночника',
+        sensations: {
+          tight: {
+            label: 'Каменное напряжение',
+            cause: 'При работе за ноутбуком или взгляде в телефон голова смещается вперёд, и мышцы шеи удерживают в 3–4 раза больше веса, чем обычно.',
+            practice: 'Положите подушечки пальцев у основания черепа и 40 секунд рисуйте крошечные круги, одновременно медленно выдыхая и опуская плечи.',
+            massageTitle: 'Массаж шейно-воротниковой зоны + голова',
+            duration: '40 мин',
+            massageDesc: 'Мягкая, но глубокая проработка подзатылочных мышц и шеи возвращает лёгкость голове и убирает ощущение «тяжёлого затылка».'
+          },
+          aching: {
+            label: 'Ноет и тянет',
+            cause: 'Длительная статическая поза и поверхностное дыхание ухудшают кровоток в верхней части спины и шее.',
+            practice: 'Медленно потянитесь макушкой вверх, затем плавно наклоните ухо к плечу на 15 секунд с каждой стороны без рывков.',
+            massageTitle: 'Классический массаж спины и шеи',
+            duration: '60 мин',
+            massageDesc: 'Восстанавливает естественное питание тканей, снимает ноющую усталость и возвращает свободу поворота головы.'
+          },
+          stress: {
+            label: 'Стресс и зажатость',
+            cause: 'Шея первой реагирует на тревогу и перегрузку информацией — тело инстинктивно «втягивает голову в плечи».',
+            practice: 'На вдохе поднимите плечи к ушам на 3 секунды, а на длинном выдохе резко бросьте их вниз. Повторите 4 раза.',
+            massageTitle: 'Релакс-сеанс с аромамаслами',
+            duration: '60–90 мин',
+            massageDesc: 'Тёплое масло, плавный ритм и акцентированная работа с шеей и головой переключают нервную систему в режим глубокого отдыха.'
+          }
+        }
+      },
+
+      shoulders_back: {
+        view: 'back',
+        name: 'Трапеции и плечи',
+        subtitle: 'Верхний плечевой пояс и надплечья',
+        sensations: {
+          tight: {
+            label: 'Каменное напряжение',
+            cause: 'Привычка держать руки на весу за клавиатурой или рулём, а также скрытое эмоциональное напряжение создают плотные триггерные точки в трапециях.',
+            practice: 'Сцепите руки за спиной, мягко сведите лопатки и сделайте 5 глубоких вдохов в грудную клетку.',
+            massageTitle: 'Глубокая проработка плечевого пояса',
+            duration: '45–60 мин',
+            massageDesc: 'Прицельная работа с перегруженными трапециями и дельтовидными мышцами мягко «растворяет» каменные уплотнения.'
+          },
+          aching: {
+            label: 'Ноет и тянет',
+            cause: 'Асимметрия в быту (сумка на одном плече, опора на одну руку) заставляет одну сторону спины перерабатывать.',
+            practice: 'Выполните 6 медленных кругов плечами назад с максимальной амплитудой, стараясь не поднимать подбородок.',
+            massageTitle: 'Оздоровительный массаж спины',
+            duration: '60 мин',
+            massageDesc: 'Балансирует тонус правой и левой сторон, убирает тянущий дискомфорт и выравнивает ощущение в плечах.'
+          },
+          fatigue: {
+            label: 'Усталость и тяжесть',
+            cause: 'Накопленная за неделю мышечная усталость, когда плечи буквально «тянут вниз» к концу дня.',
+            practice: 'Обнимите себя руками за плечи, потяните лопатки в стороны и мягко покачайтесь из стороны в сторону 30 секунд.',
+            massageTitle: 'Тёплый расслабляющий массаж всего тела',
+            duration: '90 мин',
+            massageDesc: 'Полная перезагрузка от стоп до макушки: снимает физическую тяжесть и возвращает телу ощущение невесомости.'
+          }
+        }
+      },
+
+      upper_back: {
+        view: 'back',
+        name: 'Межлопаточная зона',
+        subtitle: 'Грудной отдел спины и ромбовидные мышцы',
+        sensations: {
+          aching: {
+            label: 'Ноет и тянет',
+            cause: 'При сутулости мышцы между лопатками постоянно растянуты и ослаблены — именно это даёт характерное ноющее жжение.',
+            practice: 'Поставьте ладони на стену на уровне плеч и мягко прогнитесь в грудном отделе на 20 секунд, раскрывая пространство между лопаток.',
+            massageTitle: 'Классический массаж спины',
+            duration: '60 мин',
+            massageDesc: 'Улучшает подвижность грудного отдела, разогревает глубокие мышцы вдоль позвоночника и дарит чувство расправленных крыльев.'
+          },
+          tight: {
+            label: 'Каменное напряжение',
+            cause: 'Спазм глубоких околопозвоночных мышц часто возникает после стресса, сквозняков или долгой работы без перерывов.',
+            practice: 'Сделайте 4 медленных «кошки-коровы» сидя на стуле: на вдохе грудь вперёд, на выдохе мягко округлите спину.',
+            massageTitle: 'Интенсивный массаж спины и лопаток',
+            duration: '60 мин',
+            massageDesc: 'Тщательная проработка области вокруг лопаток возвращает лёгкость глубокого вдоха и убирает скованность.'
+          },
+          stress: {
+            label: 'Стресс и зажатость',
+            cause: 'В грудном отделе мы чаще всего «запираем» непрожитые эмоции и спешку — дыхание становится коротким.',
+            practice: 'Положите одну ладонь на грудь, другую на рёбра и сделайте 5 вдохов на 4 счёта и выдохов на 6 счётов.',
+            massageTitle: 'Арома-релакс массаж спины и рук',
+            duration: '60 мин',
+            massageDesc: 'Спокойные, обволакивающие движения помогают расправить грудную клетку и глубоко выдохнуть.'
+          }
+        }
+      },
+
+      lower_back: {
+        view: 'back',
+        name: 'Поясница',
+        subtitle: 'Пояснично-крестцовый отдел',
+        sensations: {
+          aching: {
+            label: 'Ноет и тянет',
+            cause: 'Долгое сидение «выключает» ягодицы и перегружает поясницу, вынуждая её держать вес всего корпуса.',
+            practice: 'Лёжа на спине или сидя на краю стула, мягко подкрутите таз вперёд и назад 8 раз в спокойном темпе.',
+            massageTitle: 'Бережный массаж спины и тазовой области',
+            duration: '60 мин',
+            massageDesc: 'Мягко снимает перегрузку с поясницы и соседних мышц, возвращая комфорт при ходьбе и наклонах.'
+          },
+          fatigue: {
+            label: 'Усталость и тяжесть',
+            cause: 'Длительное стояние на ногах, каблуки или активные тренировки накапливают усталость в пояснице и ногах.',
+            practice: 'Подложите под голени подушку или валик на 3–5 минут, чтобы поясница полностью опустилась и расслабилась.',
+            massageTitle: 'Общий массаж спины и ног',
+            duration: '75 мин',
+            massageDesc: 'Комплексная работа со спиной и ногами разгружает нижнюю часть тела и убирает ощущение «гудящей» поясницы.'
+          },
+          tight: {
+            label: 'Каменное напряжение',
+            cause: 'Защитный мышечный спазм, который возникает как реакция на резкую нагрузку или долгое напряжение.',
+            practice: 'Сделайте 5 длинных, плавных выдохов, представляя, как с каждым выдохом поясница становится теплее и шире.',
+            massageTitle: 'Восстанавливающий массаж спины',
+            duration: '60 мин',
+            massageDesc: 'Деликатный прогрев и глубокое расслабление спазмированных мышц без резких и болезненных воздействий.'
+          }
+        }
+      },
+
+      legs_back: {
+        view: 'back',
+        name: 'Ягодицы, ноги и стопы',
+        subtitle: 'Задняя поверхность бедра, икры и свод стопы',
+        sensations: {
+          fatigue: {
+            label: 'Усталость и тяжесть',
+            cause: 'Тысячи шагов за день, неудобная обувь или, наоборот, сидячая работа замедляют венозный отток в ногах.',
+            practice: 'Покатайте стопой теннисный мячик или бутылку с тёплой водой по 30 секунд на каждую ногу.',
+            massageTitle: 'Массаж ног и стоп «Лёгкий шаг»',
+            duration: '45 мин',
+            massageDesc: 'Глубокая проработка икр и рефлекторных зон стоп мгновенно возвращает ногам лёгкость и снимает усталость.'
+          },
+          swelling: {
+            label: 'Отёчность',
+            cause: 'Застой жидкости в тканях из-за жары, перелётов, сидячего дня или недостатка движения.',
+            practice: 'Поднимите ноги на стену или диван выше уровня сердца на 3 минуты и плавно повращайте стопами.',
+            massageTitle: 'Лимфодренажный массаж ног и тела',
+            duration: '60–75 мин',
+            massageDesc: 'Мягкие волнообразные техники запускают лимфоток, выводят лишнюю жидкость и уменьшают объёмы.'
+          },
+          tight: {
+            label: 'Каменное напряжение',
+            cause: 'После бега, приседаний или быстрой ходьбы икроножные и ягодичные мышцы теряют эластичность.',
+            practice: 'Сделайте мягкий выпад у стены, прижав пятку задней ноги к полу на 20 секунд для каждой стороны.',
+            massageTitle: 'Спортивно-восстанавливающий массаж ног',
+            duration: '60 мин',
+            massageDesc: 'Снимает крепатуру, ускоряет восстановление мышц после нагрузок и возвращает гибкость.'
+          }
+        }
+      },
+
+      // --- ВИД СПЕРЕДИ ---
+      face_jaw: {
+        view: 'front',
+        name: 'Лицо, виски и челюсть',
+        subtitle: 'Жевательные мышцы, лоб и зона вокруг глаз',
+        sensations: {
+          stress: {
+            label: 'Стресс и зажатость',
+            cause: 'При концентрации или волнении мы неосознанно сжимаем челюсти и хмурим брови — это формирует «маску напряжения».',
+            practice: 'Приоткройте рот, положите кончик языка на нёбо за верхними зубами и мягко помассируйте точки перед ушами 30 секунд.',
+            massageTitle: 'Скульптурно-расслабляющий массаж лица',
+            duration: '50 мин',
+            massageDesc: 'Глубоко расслабляет жевательные и мимические мышцы, смягчает черты лица и дарит ощущение тишины в голове.'
+          },
+          swelling: {
+            label: 'Отёчность',
+            cause: 'Зажим в шее и надключичной зоне мешает естественному оттоку жидкости от лица, особенно по утрам.',
+            practice: 'Лёгкими поглаживающими движениями проведите ладонями от центра лба к вискам и вниз по боковой поверхности шеи к ключицам.',
+            massageTitle: 'Лимфодренажный массаж лица и декольте',
+            duration: '50 мин',
+            massageDesc: 'Возвращает чёткий овал, убирает утреннюю припухлость и освежает цвет лица без агрессивных процедур.'
+          },
+          fatigue: {
+            label: 'Усталость и тяжесть',
+            cause: 'Долгая работа за экраном перегружает мышцы вокруг глаз и височную зону.',
+            practice: 'Разотрите ладони до тепла и прикройте ими закрытые глаза на 30 секунд, наслаждаясь темнотой и теплом.',
+            massageTitle: 'Ритуал «Сияние и покой» (лицо + голова)',
+            duration: '60 мин',
+            massageDesc: 'Нежная работа с лицом, висками и волосистой частью головы снимает зрительное и умственное утомление.'
+          }
+        }
+      },
+
+      neck_front: {
+        view: 'front',
+        name: 'Шея спереди и ключицы',
+        subtitle: 'Грудино-ключично-сосцевидные мышцы и зона декольте',
+        sensations: {
+          tight: {
+            label: 'Каменное напряжение',
+            cause: 'Когда голова выдвинута вперёд к монитору, передние мышцы шеи укорачиваются и тянут за собой кожу и фасции.',
+            practice: 'Положите ладони на ключицы, слегка прижмите кожу и плавно поднимите подбородок вверх на 15 секунд.',
+            massageTitle: 'Массаж лица, шеи и зоны декольте',
+            duration: '60 мин',
+            massageDesc: 'Освобождает переднюю поверхность шеи и ключицы, улучшает осанку и раскрывает зону декольте.'
+          },
+          swelling: {
+            label: 'Отёчность',
+            cause: 'В области ключиц находятся главные «ворота» лимфатической системы — их зажатость вызывает застой в верхней части тела.',
+            practice: 'Сделайте 10 мягких, едва ощутимых нажатий подушечками пальцев в ямках над ключицами.',
+            massageTitle: 'Лимфодренажный комплекс «Лицо + тело»',
+            duration: '75 мин',
+            massageDesc: 'Мягкая работа с лимфатическими путями возвращает лёгкость и убирает ощущение тяжести.'
+          }
+        }
+      },
+
+      chest_front: {
+        view: 'front',
+        name: 'Грудной отдел и плечи',
+        subtitle: 'Большие и малые грудные мышцы',
+        sensations: {
+          stress: {
+            label: 'Стресс и зажатость',
+            cause: 'Сидячая поза «закрывает» грудную клетку, укорачивая грудные мышцы и не давая лёгким раскрываться на полную глубину.',
+            practice: 'Встаньте в дверном проёме, обопритесь предплечьями о косяки и сделайте полшага вперёд на 20 секунд.',
+            massageTitle: 'Общий релакс-массаж с акцентом на верх тела',
+            duration: '75 мин',
+            massageDesc: 'Мягко раскрывает грудной отдел и передние плечи, после чего дышать становится заметно глубже и свободнее.'
+          },
+          aching: {
+            label: 'Ноет и тянет',
+            cause: 'Перегрузка рук при работе с мышкой, вождении или ношении ребёнка на руках.',
+            practice: 'Помассируйте область под ключицей круговыми движениями противоположной рукой в течение 30 секунд.',
+            massageTitle: 'Классический общий массаж',
+            duration: '60–90 мин',
+            massageDesc: 'Гармонизирует переднюю и заднюю линии тела, убирая тянущий дискомфорт в плечах и руках.'
+          }
+        }
+      },
+
+      abdomen_front: {
+        view: 'front',
+        name: 'Живот и диафрагма',
+        subtitle: 'Зона солнечного сплетения и дыхательной диафрагмы',
+        sensations: {
+          stress: {
+            label: 'Стресс и зажатость',
+            cause: 'Диафрагма мгновенно спазмируется в ответ на переживания — появляется ощущение «кома» или скованности под рёбрами.',
+            practice: 'Положите тёплые ладони на живот, сделайте 5 медленных вдохов «в ладони» так, чтобы живот мягко округлялся.',
+            massageTitle: 'Антистресс-массаж всего тела',
+            duration: '90 мин',
+            massageDesc: 'Глубокий, медленный темп и работа с дыханием помогают отпустить внутренний контроль и расслабить центр тела.'
+          },
+          swelling: {
+            label: 'Отёчность',
+            cause: 'Малоподвижный ритм и поверхностное дыхание замедляют естественную микроциркуляцию в области талии.',
+            practice: 'Сделайте 10 мягких круговых поглаживаний живота по часовой стрелке тёплой ладонью.',
+            massageTitle: 'Лимфодренажный массаж всего тела',
+            duration: '75 мин',
+            massageDesc: 'Деликатно стимулирует лимфоток, дарит ощущение лёгкости во всём теле и глубокое расслабление.'
+          }
+        }
+      },
+
+      legs_front: {
+        view: 'front',
+        name: 'Ноги спереди и бёдра',
+        subtitle: 'Четырёхглавая мышца бедра и голеностоп',
+        sensations: {
+          fatigue: {
+            label: 'Усталость и тяжесть',
+            cause: 'Передняя поверхность бедра берёт на себя основную нагрузку при ходьбе по лестницам, приседаниях и долгой работе на ногах.',
+            practice: 'Мягко погладьте и разомните бёдра обеими руками от колена вверх к тазу в течение 40 секунд.',
+            massageTitle: 'Общий восстанавливающий массаж тела',
+            duration: '75 мин',
+            massageDesc: 'Снимает забитость в бёдрах и возвращает ногам упругую, приятную лёгкость.'
+          },
+          swelling: {
+            label: 'Отёчность',
+            cause: 'К вечеру ткани бёдер и голеней могут удерживать лишнюю жидкость из-за длительного сидения или перелётов.',
+            practice: 'Сделайте 15 плавных перекатов с пятки на носок сидя или стоя, чтобы включить мышечный насос.',
+            massageTitle: 'Лимфодренажный массаж с обёртыванием / маслом',
+            duration: '75 мин',
+            massageDesc: 'Мягкие дренажные техники убирают тяжесть, выравнивают рельеф кожи и дарят ощущение обновления.'
+          }
+        }
+      }
+    };
+
+    // Текущее состояние приложения
+    let currentView = 'back';
+    let selectedZoneId = null;
+    let selectedSensationKey = null;
+
+    /**
+     * Подстановка векторного логотипа LAVROVA massage во все слоты
+     */
+    function mountBrandLogos() {
+      const tpl = document.getElementById('lavrova-logo-template');
+      if (!tpl) return;
+      document.querySelectorAll('.js-logo-mount').forEach(mount => {
+        mount.innerHTML = '';
+        mount.appendChild(tpl.content.cloneNode(true));
+      });
+    }
+
+    // Инициализация при загрузке
+    document.addEventListener('DOMContentLoaded', () => {
+      mountBrandLogos();
+      renderQuickPills();
+    });
+
+    /**
+     * Переключение ракурса силуэта ('back' | 'front')
+     */
+    function switchView(view) {
+      currentView = view;
+
+      const btnBack = document.getElementById('btn-view-back');
+      const btnFront = document.getElementById('btn-view-front');
+      const zonesBack = document.getElementById('zones-back');
+      const zonesFront = document.getElementById('zones-front');
+      const guideBack = document.getElementById('guide-lines-back');
+      const guideFront = document.getElementById('guide-lines-front');
+
+      if (view === 'back') {
+        btnBack.className = 'flex-1 py-2 px-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-spa-burgundy text-spa-goldSoft shadow';
+        btnFront.className = 'flex-1 py-2 px-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 text-spa-muted hover:text-spa-goldSoft';
+        zonesBack.classList.remove('hidden');
+        zonesFront.classList.add('hidden');
+        guideBack.classList.remove('hidden');
+        guideFront.classList.add('hidden');
+      } else {
+        btnFront.className = 'flex-1 py-2 px-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-spa-burgundy text-spa-goldSoft shadow';
+        btnBack.className = 'flex-1 py-2 px-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 text-spa-muted hover:text-spa-goldSoft';
+        zonesFront.classList.remove('hidden');
+        zonesBack.classList.add('hidden');
+        guideFront.classList.remove('hidden');
+        guideBack.classList.add('hidden');
+      }
+
+      renderQuickPills();
+    }
+
+    /**
+     * Отрисовка кнопок-пилюль зон под силуэтом для текущего ракурса
+     */
+    function renderQuickPills() {
+      const container = document.getElementById('quick-zone-pills');
+      container.innerHTML = '';
+
+      Object.entries(BODY_DATA).forEach(([id, zone]) => {
+        if (zone.view !== currentView) return;
+
+        const isActive = selectedZoneId === id;
+        const btn = document.createElement('button');
+        btn.textContent = zone.name;
+        btn.onclick = () => selectZone(id);
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-full text-xs font-medium bg-spa-burgundy text-spa-goldSoft border border-spa-gold/50 transition'
+          : 'px-3 py-1.5 rounded-full text-xs text-spa-muted bg-spa-bg/80 border border-spa-border hover:border-spa-gold/40 hover:text-spa-goldSoft transition';
+        container.appendChild(btn);
+      });
+    }
+
+    /**
+     * Выбор зоны на силуэте или через список
+     */
+    function selectZone(zoneId) {
+      const zone = BODY_DATA[zoneId];
+      if (!zone) return;
+
+      // Если зона на другом ракурсе — переключаем автоматически
+      if (zone.view !== currentView) {
+        switchView(zone.view);
+      }
+
+      selectedZoneId = zoneId;
+      selectedSensationKey = null;
+
+      // Подсветка активной зоны на SVG
+      document.querySelectorAll('.body-zone').forEach(el => el.classList.remove('active'));
+      const activeSvgZone = document.getElementById(`zone-${zoneId}`);
+      if (activeSvgZone) {
+        activeSvgZone.classList.add('active');
+      }
+
+      renderQuickPills();
+
+      // Переключаем правую карточку в активный режим
+      document.getElementById('state-empty').classList.add('hidden');
+      document.getElementById('state-active').classList.remove('hidden');
+      document.getElementById('result-card').classList.add('hidden');
+      document.getElementById('btn-reset').classList.remove('hidden');
+
+      // Заполняем заголовок зоны
+      document.getElementById('selected-zone-title').textContent = zone.name;
+      document.getElementById('selected-zone-subtitle').textContent = zone.subtitle;
+
+      // Обновляем индикатор шагов
+      updateStepBadges(2);
+
+      // Рендерим доступные ощущения для этой зоны
+      const sensationsGrid = document.getElementById('sensations-grid');
+      sensationsGrid.innerHTML = '';
+
+      const sensationEntries = Object.entries(zone.sensations);
+      sensationEntries.forEach(([key, item]) => {
+        const chip = document.createElement('button');
+        chip.textContent = item.label;
+        chip.dataset.key = key;
+        chip.onclick = () => selectSensation(key);
+        chip.className = 'sensation-chip px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-spa-bg/85 border border-spa-border text-spa-goldSoft hover:border-spa-gold/60 hover:bg-spa-burgundy/25 transition-all';
+        sensationsGrid.appendChild(chip);
+      });
+
+      // На мобильных плавно прокручиваем к карточке выбора ощущений
+      if (window.innerWidth < 1024) {
+        document.getElementById('diagnostic-content').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    /**
+     * Выбор ощущения и отображение персонального разбора
+     */
+    function selectSensation(sensationKey) {
+      if (!selectedZoneId) return;
+      const zone = BODY_DATA[selectedZoneId];
+      const details = zone.sensations[sensationKey];
+      if (!details) return;
+
+      selectedSensationKey = sensationKey;
+
+      // Подсветка выбранного чипа ощущения
+      document.querySelectorAll('.sensation-chip').forEach(btn => {
+        if (btn.dataset.key === sensationKey) {
+          btn.className = 'sensation-chip px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-spa-burgundy text-spa-goldSoft border border-spa-gold shadow-md transition-all';
+        } else {
+          btn.className = 'sensation-chip px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-spa-bg/70 border border-spa-border text-spa-muted hover:text-spa-goldSoft hover:border-spa-gold/40 transition-all';
+        }
+      });
+
+      // Заполнение карточки результата
+      document.getElementById('res-cause').textContent = details.cause;
+      document.getElementById('res-practice').textContent = details.practice;
+      document.getElementById('res-massage-title').textContent = details.massageTitle;
+      document.getElementById('res-duration').textContent = details.duration;
+      document.getElementById('res-massage-desc').textContent = details.massageDesc;
+
+      const resultCard = document.getElementById('result-card');
+      resultCard.classList.remove('hidden');
+      // Перезапуск анимации появления
+      resultCard.classList.remove('fade-slide-in');
+      void resultCard.offsetWidth;
+      resultCard.classList.add('fade-slide-in');
+
+      updateStepBadges(3);
+    }
+
+    /**
+     * Быстрый запуск популярного сценария с приветственного экрана
+     */
+    function quickDemo(zoneId) {
+      selectZone(zoneId);
+      const zone = BODY_DATA[zoneId];
+      const firstKey = Object.keys(zone.sensations)[0];
+      if (firstKey) {
+        selectSensation(firstKey);
+      }
+    }
+
+    /**
+     * Сброс выбора к исходному состоянию
+     */
+    function resetSelection() {
+      selectedZoneId = null;
+      selectedSensationKey = null;
+
+      document.querySelectorAll('.body-zone').forEach(el => el.classList.remove('active'));
+      renderQuickPills();
+
+      document.getElementById('state-active').classList.add('hidden');
+      document.getElementById('state-empty').classList.remove('hidden');
+      document.getElementById('btn-reset').classList.add('hidden');
+
+      updateStepBadges(1);
+    }
+
+    /**
+     * Обновление визуального индикатора шагов (1 -> 2 -> 3)
+     */
+    function updateStepBadges(step) {
+      const b1 = document.getElementById('step-badge-1');
+      const b2 = document.getElementById('step-badge-2');
+      const b3 = document.getElementById('step-badge-3');
+
+      const activeStyle = 'px-2.5 py-1 rounded-full bg-spa-burgundy text-spa-goldSoft font-medium transition';
+      const doneStyle = 'px-2.5 py-1 rounded-full bg-spa-gold/20 text-spa-gold font-medium transition';
+      const idleStyle = 'px-2.5 py-1 rounded-full bg-spa-surface text-spa-muted font-medium transition';
+
+      b1.className = step === 1 ? activeStyle : doneStyle;
+      b2.className = step === 2 ? activeStyle : (step > 2 ? doneStyle : idleStyle);
+      b3.className = step === 3 ? activeStyle : idleStyle;
+    }
+
+    /**
+     * Копирование результата/ссылки в буфер обмена (через execCommand для совместимости с iframe)
+     */
+    function shareResult() {
+      let shareText = 'Проверь на интерактивной карте тела, где сейчас живёт твоё напряжение: ' + window.location.href;
+      if (selectedZoneId && selectedSensationKey) {
+        const zone = BODY_DATA[selectedZoneId];
+        const details = zone.sensations[selectedSensationKey];
+        shareText = `Моя карта тела: зона «${zone.name}» (${details.label.toLowerCase()}). Мне рекомендовали: ${details.massageTitle}. Проверить себя: ${window.location.href}`;
+      }
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareText;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Результат скопирован! Можете отправить его в Telegram или другу.');
+      } catch (err) {
+        showToast('Не удалось скопировать текст.');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    /**
+     * Надёжное открытие внешних ссылок (Telegram / Dikidi) в браузере и sandboxed iframe
+     */
+    function openExternalLink(event, url, label) {
+      // Позволяем стандартное открытие в новой вкладке при клике средней кнопкой или с модификаторами
+      if (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) {
+        return true;
+      }
+
+      let opened = false;
+      try {
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        if (win && !win.closed) {
+          opened = true;
+          win.focus();
+        }
+      } catch (e) {
+        opened = false;
+      }
+
+      if (opened) {
+        if (event) event.preventDefault();
+        return false;
+      }
+
+      // Если всплывающее окно заблокировано sandbox-окружением превью:
+      // копируем ссылку в буфер и показываем удобную плашку с прямой ссылкой и кнопкой копирования
+      copyTextSilently(url);
+      showToast(
+        `${label}: если окно не открылось в режиме предпросмотра, ссылка уже скопирована:`,
+        url,
+        6500
+      );
+
+      // Не блокируем нативный переход по <a target="_blank"> — браузер также попытается открыть её сам
+      return true;
+    }
+
+    /**
+     * Вспомогательное копирование текста в буфер обмена без ошибок
+     */
+    function copyTextSilently(text) {
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    /**
+     * Копирование результата/ссылки в буфер обмена (через execCommand для совместимости с iframe)
+     */
+    function shareResult() {
+      let shareText = 'Проверь на интерактивной карте тела LAVROVA massage, где сейчас живёт твоё напряжение: https://t.me/lavrovamassage';
+      if (selectedZoneId && selectedSensationKey) {
+        const zone = BODY_DATA[selectedZoneId];
+        const details = zone.sensations[selectedSensationKey];
+        shareText = `LAVROVA massage — Моя карта тела: зона «${zone.name}» (${details.label.toLowerCase()}). Рекомендация: ${details.massageTitle}. Запись: https://dikidi.ru/1915543`;
+      }
+
+      if (copyTextSilently(shareText)) {
+        showToast('Результат скопирован! Можете отправить его в Telegram или другу.');
+      } else {
+        showToast('Не удалось скопировать текст.');
+      }
+    }
+
+    /**
+     * Показ и скрытие аккуратного уведомления внизу экрана
+     */
+    let toastTimer = null;
+    function hideToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.add('opacity-0', 'pointer-events-none');
+      toast.classList.remove('opacity-100', 'pointer-events-auto');
+    }
+
+    function showToast(message, linkUrl = null, duration = 3800) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      const linkActions = document.getElementById('toast-link-actions');
+      const directLink = document.getElementById('toast-direct-link');
+      const copyBtn = document.getElementById('toast-copy-btn');
+
+      toastText.textContent = message;
+
+      if (linkUrl) {
+        linkActions.classList.remove('hidden');
+        directLink.href = linkUrl;
+        directLink.textContent = linkUrl;
+        copyBtn.onclick = () => {
+          copyTextSilently(linkUrl);
+          copyBtn.textContent = 'Скопировано ✓';
+          setTimeout(() => {
+            copyBtn.textContent = 'Скопировать ссылку';
+          }, 2000);
+        };
+      } else {
+        linkActions.classList.add('hidden');
+      }
+
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'pointer-events-auto');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        hideToast();
+      }, duration);
+    }
+  </script>
+</body>
+</html>
